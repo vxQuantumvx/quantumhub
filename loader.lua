@@ -33,7 +33,6 @@ for _, path in ipairs({
     "src/core/flags.lua",
     "src/extra/notifier.lua",
     "src/ui/components.lua",
-    "src/ui/tab.lua",
     "src/ui/window.lua",
 }) do
     step("fetch." .. path, function()
