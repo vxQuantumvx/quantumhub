@@ -9,7 +9,6 @@ return function(M)
 
     function F.register(name, initial, setter)
         if F.setters[name] then
-            -- re-registration: replay last value so re-execution keeps state
             local prev = F.values[name]
             F.setters[name] = setter
             if prev ~= nil then setter(prev) end
@@ -27,7 +26,9 @@ return function(M)
         F.values[name] = value
         local ok, err = pcall(F.setters[name], value)
         if not ok then
-            M.notifier and M.notifier.push("Flag error", tostring(err))
+            if M.notifier and M.notifier.push then
+                M.notifier.push("Flag error", tostring(err))
+            end
         end
         return true
     end
