@@ -4,9 +4,7 @@ return function(M)
     local T = M.theme
 
     local N = {}
-    local gui          -- lazily created
-    local stack        -- UIListLayout host
-    local toasts = {}
+    local gui, stack, counter
 
     local function ensureGui()
         if gui and gui.Parent then return end
@@ -23,6 +21,7 @@ return function(M)
         end
 
         local holder = Instance.new("Frame")
+        holder.Name = "Holder"
         holder.Size = UDim2.new(0, 280, 1, 0)
         holder.Position = UDim2.new(1, -300, 0, 20)
         holder.BackgroundTransparency = 1
@@ -32,21 +31,22 @@ return function(M)
         stack.Padding = UDim.new(0, 8)
         stack.SortOrder = Enum.SortOrder.LayoutOrder
         stack.Parent = holder
+
+        counter = 0
     end
 
-    local counter = 0
     function N.push(title, text, duration)
         ensureGui()
         counter = counter + 1
+
+        local holder = gui:FindFirstChild("Holder")
 
         local card = Instance.new("Frame")
         card.Size = UDim2.new(1, 0, 0, 54)
         card.BackgroundColor3 = T.colors.panel
         card.BorderSizePixel = 0
         card.LayoutOrder = counter
-        card.Parent = gui:FindFirstChildWhichIsA("Frame") and
-                      gui:FindFirstChildWhichIsA("Frame").Parent and
-                      stack.Parent
+        card.Parent = holder
         U.corner(card, UDim.new(0, 8))
         U.stroke(card, T.colors.stroke, 1)
 
@@ -55,6 +55,7 @@ return function(M)
         accent.BackgroundColor3 = T.colors.accent
         accent.BorderSizePixel = 0
         accent.Parent = card
+        U.corner(accent, UDim.new(0, 2))
 
         local t = Instance.new("TextLabel")
         t.BackgroundTransparency = 1
@@ -81,7 +82,9 @@ return function(M)
         task.delay(duration or 3, function()
             if not card or not card.Parent then return end
             U.tween(card, { BackgroundTransparency = 1 })
-            task.delay(0.2, function() if card then card:Destroy() end end)
+            task.delay(0.2, function()
+                if card and card.Parent then card:Destroy() end
+            end)
         end)
     end
 
