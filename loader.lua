@@ -1,8 +1,8 @@
-local BASE = "https://raw.githubusercontent.com/vxQuantumvx/QuantumHub/main/"
+local BASE = "https://raw.githubusercontent.com/vxQuantumvx/quantumhub/main/"
 
 local ok, err = pcall(function()
     local src = game:HttpGet(BASE .. "src/init.lua")
-    local fn = loadstring(src) or loadstring(src, "VoidHub")
+    local fn = loadstring(src) or loadstring(src, "QuantumHub")
     if not fn then error("loadstring failed — executor missing loadstring?") end
     fn()
 end)
