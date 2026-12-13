@@ -1,4 +1,4 @@
---[[ QuantumHub :: components — deps: util, theme, flags, notifier ]]
+--[[ QuantumHub :: components — WindUI-inspired cards, hover, motion ]]
 return function(M)
     local U = M.util
     local T = M.theme
@@ -12,99 +12,128 @@ return function(M)
         if not ok and N then N.push("Callback error", tostring(err)) end
     end
 
-    local function makeRow(tab, height)
+    local function card(tab, height)
         local row = Instance.new("Frame")
-        row.Size = UDim2.new(1, 0, 0, height or T.rowHeight)
-        row.BackgroundColor3 = T.colors.panel
-        row.BackgroundTransparency = 0.35
+        row.Size = UDim2.new(1, 0, 0, height or T.rowH)
+        row.BackgroundColor3 = T.colors.surface
         row.BorderSizePixel = 0
+        row.Active = true
         row.Parent = tab.page
         tab._nextOrder = tab._nextOrder + 1
         row.LayoutOrder = tab._nextOrder
-        U.corner(row, UDim.new(0, 6))
+        U.corner(row, UDim.new(0, T.radius.control))
+        U.stroke(row, T.colors.border, 1)
         return row
     end
 
-    local function makeLabel(parent, text, x)
+    local function label(parent, text, x, width, color, size, font)
         local l = Instance.new("TextLabel")
         l.BackgroundTransparency = 1
-        l.Size = UDim2.new(1, -20, 1, 0)
-        l.Position = UDim2.fromOffset(x or 10, 0)
-        l.Font = T.font
-        l.TextSize = T.textSize
-        l.TextColor3 = T.colors.text
+        l.Size = UDim2.new(0, width or 200, 1, 0)
+        l.Position = UDim2.fromOffset(x or 14, 0)
+        l.Font = font or T.fontMed
+        l.TextSize = size or T.textSize
+        l.TextColor3 = color or T.colors.text
         l.TextXAlignment = Enum.TextXAlignment.Left
         l.Text = text or ""
         l.Parent = parent
         return l
     end
 
+    local function hover(row, normal, hovered, pressed)
+        row.MouseEnter:Connect(function()
+            U.tween(row, { BackgroundColor3 = hovered }, T.tween)
+        end)
+        row.MouseLeave:Connect(function()
+            U.tween(row, { BackgroundColor3 = normal }, T.tween)
+        end)
+        if pressed then
+            row.MouseButton1Down:Connect(function()
+                U.tween(row, { BackgroundColor3 = pressed }, T.tween)
+            end)
+            row.MouseButton1Up:Connect(function()
+                U.tween(row, { BackgroundColor3 = hovered }, T.tween)
+            end)
+        end
+    end
+
     -- Button ------------------------------------------------
     function C.Button(tab, opts)
         local btn = Instance.new("TextButton")
-        btn.Size = UDim2.new(1, 0, 0, 34)
-        btn.BackgroundColor3 = T.colors.panelAlt
+        btn.Size = UDim2.new(1, 0, 0, 36)
+        btn.BackgroundColor3 = T.colors.surface
         btn.BorderSizePixel = 0
-        btn.AutoButtonColor = true
-        btn.Font = T.font
+        btn.AutoButtonColor = false
+        btn.Font = T.fontMed
         btn.TextSize = T.textSize
         btn.TextColor3 = T.colors.text
         btn.Text = opts.Name or "Button"
         btn.Parent = tab.page
         tab._nextOrder = tab._nextOrder + 1
         btn.LayoutOrder = tab._nextOrder
-        U.corner(btn, UDim.new(0, 6))
+        U.corner(btn, UDim.new(0, T.radius.control))
+        U.stroke(btn, T.colors.border, 1)
+
+        hover(btn, T.colors.surface, T.colors.surface_hi, T.colors.surface_hi2)
 
         btn.MouseButton1Click:Connect(function()
             if opts.Callback then pcallNotify(opts.Callback, "Button") end
         end)
 
-        return {
-            Destroy = function() btn:Destroy() end,
-            Instance = btn,
-        }
+        return { Destroy = function() btn:Destroy() end, Instance = btn }
     end
 
     -- Toggle ------------------------------------------------
     function C.Toggle(tab, opts)
         local state = opts.CurrentValue or false
-        local row = makeRow(tab)
-        makeLabel(row, opts.Name or "Toggle")
+        local row = Instance.new("TextButton")
+        row.Size = UDim2.new(1, 0, 0, T.rowH)
+        row.BackgroundColor3 = T.colors.surface
+        row.BorderSizePixel = 0
+        row.AutoButtonColor = false
+        row.Text = ""
+        row.Parent = tab.page
+        tab._nextOrder = tab._nextOrder + 1
+        row.LayoutOrder = tab._nextOrder
+        U.corner(row, UDim.new(0, T.radius.control))
+        U.stroke(row, T.colors.border, 1)
 
-        local switch = Instance.new("Frame")
-        switch.Size = UDim2.fromOffset(40, 22)
-        switch.Position = UDim2.new(1, -52, 0.5, -11)
-        switch.BackgroundColor3 = T.colors.panelAlt
-        switch.BorderSizePixel = 0
-        switch.Parent = row
-        U.corner(switch, UDim.new(1, 0))
+        label(row, opts.Name or "Toggle")
+
+        local pill = Instance.new("Frame")
+        pill.Size = UDim2.fromOffset(36, 20)
+        pill.Position = UDim2.new(1, -50, 0.5, -10)
+        pill.BackgroundColor3 = T.colors.border_hi
+        pill.BorderSizePixel = 0
+        pill.Active = false
+        pill.Selectable = false
+        pill.Parent = row
+        U.corner(pill, UDim.new(1, 0))
 
         local knob = Instance.new("Frame")
-        knob.Size = UDim2.fromOffset(18, 18)
+        knob.Size = UDim2.fromOffset(16, 16)
         knob.Position = UDim2.fromOffset(2, 2)
         knob.BackgroundColor3 = T.colors.text
         knob.BorderSizePixel = 0
-        knob.Parent = switch
+        knob.Active = false
+        knob.Selectable = false
+        knob.Parent = pill
         U.corner(knob, UDim.new(1, 0))
 
         local function paint()
-            U.tween(switch, { BackgroundColor3 = state and T.colors.accent or T.colors.panelAlt })
-            U.tween(knob, { Position = state and UDim2.fromOffset(20, 2) or UDim2.fromOffset(2, 2) })
+            U.tween(pill, { BackgroundColor3 = state and T.colors.accent or T.colors.border_hi }, T.tween)
+            U.tween(knob, { Position = state and UDim2.fromOffset(18, 2) or UDim2.fromOffset(2, 2) }, T.tween)
         end
         paint()
 
-        local function set(v)
+        local function set(v, fire)
             state = v and true or false
             paint()
-            if opts.Callback then pcallNotify(opts.Callback, "Toggle", state) end
+            if fire and opts.Callback then pcallNotify(opts.Callback, "Toggle", state) end
         end
 
-        local hit = Instance.new("TextButton")
-        hit.Size = UDim2.fromScale(1, 1)
-        hit.BackgroundTransparency = 1
-        hit.Text = ""
-        hit.Parent = row
-        hit.MouseButton1Click:Connect(function() set(not state) end)
+        hover(row, T.colors.surface, T.colors.surface_hi)
+        row.MouseButton1Click:Connect(function() set(not state, true) end)
 
         if opts.Flag then
             F.register(opts.Flag, state, function(v)
@@ -115,7 +144,7 @@ return function(M)
         end
 
         return {
-            Set = function(_, v) set(v) end,
+            Set = function(_, v) set(v, true) end,
             Get = function() return state end,
             Destroy = function() row:Destroy() end,
             Instance = row,
@@ -129,26 +158,45 @@ return function(M)
         local inc = opts.Increment or 1
         local value = opts.CurrentValue or minV
 
-        local row = makeRow(tab, 46)
-        local label = makeLabel(row, opts.Name or "Slider")
-        label.Size = UDim2.new(1, -60, 0, 18)
-        label.Position = UDim2.fromOffset(10, 6)
+        local row = Instance.new("TextButton")
+        row.Size = UDim2.new(1, 0, 0, 48)
+        row.BackgroundColor3 = T.colors.surface
+        row.BorderSizePixel = 0
+        row.AutoButtonColor = false
+        row.Text = ""
+        row.Parent = tab.page
+        tab._nextOrder = tab._nextOrder + 1
+        row.LayoutOrder = tab._nextOrder
+        U.corner(row, UDim.new(0, T.radius.control))
+        U.stroke(row, T.colors.border, 1)
+
+        local nameLabel = Instance.new("TextLabel")
+        nameLabel.Size = UDim2.new(1, -80, 0, 16)
+        nameLabel.Position = UDim2.fromOffset(14, 8)
+        nameLabel.BackgroundTransparency = 1
+        nameLabel.Font = T.fontMed
+        nameLabel.TextSize = T.textSize
+        nameLabel.TextColor3 = T.colors.text
+        nameLabel.TextXAlignment = Enum.TextXAlignment.Left
+        nameLabel.Text = opts.Name or "Slider"
+        nameLabel.Parent = row
 
         local valueLabel = Instance.new("TextLabel")
+        valueLabel.Size = UDim2.new(0, 60, 0, 16)
+        valueLabel.Position = UDim2.new(1, -74, 0, 8)
         valueLabel.BackgroundTransparency = 1
-        valueLabel.Size = UDim2.new(0, 50, 0, 18)
-        valueLabel.Position = UDim2.new(1, -60, 0, 6)
         valueLabel.Font = T.font
         valueLabel.TextSize = T.textSizeSm
-        valueLabel.TextColor3 = T.colors.textDim
+        valueLabel.TextColor3 = T.colors.text_dim
         valueLabel.TextXAlignment = Enum.TextXAlignment.Right
         valueLabel.Parent = row
 
         local track = Instance.new("Frame")
-        track.Size = UDim2.new(1, -20, 0, 6)
-        track.Position = UDim2.new(0, 10, 1, -16)
-        track.BackgroundColor3 = T.colors.panelAlt
+        track.Size = UDim2.new(1, -28, 0, 4)
+        track.Position = UDim2.new(0, 14, 1, -18)
+        track.BackgroundColor3 = T.colors.border_hi
         track.BorderSizePixel = 0
+        track.Active = true
         track.Parent = row
         U.corner(track, UDim.new(1, 0))
 
@@ -156,8 +204,19 @@ return function(M)
         fill.Size = UDim2.new(0, 0, 1, 0)
         fill.BackgroundColor3 = T.colors.accent
         fill.BorderSizePixel = 0
+        fill.Active = false
         fill.Parent = track
         U.corner(fill, UDim.new(1, 0))
+
+        local knob = Instance.new("Frame")
+        knob.Size = UDim2.fromOffset(12, 12)
+        knob.AnchorPoint = Vector2.new(0.5, 0.5)
+        knob.Position = UDim2.new(0, 0, 0.5, 0)
+        knob.BackgroundColor3 = T.colors.text
+        knob.BorderSizePixel = 0
+        knob.Active = false
+        knob.Parent = fill
+        U.corner(knob, UDim.new(1, 0))
 
         local function clamp(v)
             v = math.clamp(v, minV, maxV)
@@ -169,8 +228,8 @@ return function(M)
         end
 
         local function paint()
-            local alpha = (value - minV) / math.max(1e-6, (maxV - minV))
-            fill.Size = UDim2.new(alpha, 0, 1, 0)
+            local a = (value - minV) / math.max(1e-6, (maxV - minV))
+            fill.Size = UDim2.new(a, 0, 1, 0)
             valueLabel.Text = tostring(value)
         end
         paint()
@@ -181,17 +240,15 @@ return function(M)
             if fire and opts.Callback then pcallNotify(opts.Callback, "Slider", value) end
         end
 
-        local dragging = false
         local UIS = game:GetService("UserInputService")
-
+        local dragging = false
         local function updateFromX(absX)
             local left = track.AbsolutePosition.X
             local width = track.AbsoluteSize.X
             if width <= 0 then return end
-            local alpha = math.clamp((absX - left) / width, 0, 1)
-            set(minV + alpha * (maxV - minV), true)
+            local a = math.clamp((absX - left) / width, 0, 1)
+            set(minV + a * (maxV - minV), true)
         end
-
         track.InputBegan:Connect(function(input)
             if input.UserInputType == Enum.UserInputType.MouseButton1
                 or input.UserInputType == Enum.UserInputType.Touch then
@@ -199,14 +256,12 @@ return function(M)
                 updateFromX(input.Position.X)
             end
         end)
-
         UIS.InputChanged:Connect(function(input)
             if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement
                 or input.UserInputType == Enum.UserInputType.Touch) then
                 updateFromX(input.Position.X)
             end
         end)
-
         UIS.InputEnded:Connect(function(input)
             if input.UserInputType == Enum.UserInputType.MouseButton1
                 or input.UserInputType == Enum.UserInputType.Touch then
@@ -214,10 +269,11 @@ return function(M)
             end
         end)
 
+        hover(row, T.colors.surface, T.colors.surface_hi)
+
         if opts.Flag then
             F.register(opts.Flag, value, function(v)
-                value = clamp(v)
-                paint()
+                value = clamp(v); paint()
                 if opts.Callback then pcallNotify(opts.Callback, "Slider", value) end
             end)
         end
@@ -232,40 +288,45 @@ return function(M)
 
     -- Input -------------------------------------------------
     function C.Input(tab, opts)
-        local row = makeRow(tab, 40)
-        local label = makeLabel(row, opts.Name or "Input")
-        label.Size = UDim2.new(0, 120, 1, 0)
+        local row = card(tab, 44)
+
+        local lbl = label(row, opts.Name or "Input", 14, 130)
+        lbl.Size = UDim2.new(0, 130, 1, 0)
 
         local box = Instance.new("TextBox")
-        box.Size = UDim2.new(1, -140, 0, 26)
-        box.Position = UDim2.new(1, -130, 0.5, -13)
-        box.BackgroundColor3 = T.colors.panelAlt
+        box.Size = UDim2.new(1, -160, 0, 28)
+        box.Position = UDim2.new(1, -150, 0.5, -14)
+        box.BackgroundColor3 = T.colors.surface_hi
         box.BorderSizePixel = 0
         box.ClearTextOnFocus = false
         box.Font = T.font
-        box.TextSize = T.textSize
+        box.TextSize = T.textSizeSm
         box.TextColor3 = T.colors.text
         box.PlaceholderText = opts.Placeholder or ""
-        box.PlaceholderColor3 = T.colors.textDim
+        box.PlaceholderColor3 = T.colors.text_faint
         box.Text = opts.CurrentValue or ""
+        box.TextXAlignment = Enum.TextXAlignment.Left
         box.Parent = row
-        U.corner(box, UDim.new(0, 5))
+        U.corner(box, UDim.new(0, 6))
+        U.stroke(box, T.colors.border, 1)
 
-        local function fire(text)
-            if opts.Callback then pcallNotify(opts.Callback, "Input", text) end
-        end
-
-        box.FocusLost:Connect(function() fire(box.Text) end)
+        box.Focused:Connect(function()
+            U.tween(box, { BackgroundColor3 = T.colors.surface_hi2 }, T.tween)
+        end)
+        box.FocusLost:Connect(function()
+            U.tween(box, { BackgroundColor3 = T.colors.surface_hi }, T.tween)
+            if opts.Callback then pcallNotify(opts.Callback, "Input", box.Text) end
+        end)
 
         if opts.Flag then
             F.register(opts.Flag, box.Text, function(v)
                 box.Text = tostring(v)
-                fire(box.Text)
+                if opts.Callback then pcallNotify(opts.Callback, "Input", box.Text) end
             end)
         end
 
         return {
-            Set = function(_, v) box.Text = tostring(v); fire(box.Text) end,
+            Set = function(_, v) box.Text = tostring(v) end,
             Get = function() return box.Text end,
             Destroy = function() row:Destroy() end,
             Instance = row,
@@ -278,40 +339,45 @@ return function(M)
         local current = opts.CurrentOption or options[1] or ""
 
         local wrapper = Instance.new("Frame")
-        wrapper.Size = UDim2.new(1, 0, 0, 34)
+        wrapper.Size = UDim2.new(1, 0, 0, 40)
         wrapper.BackgroundTransparency = 1
         wrapper.Parent = tab.page
         tab._nextOrder = tab._nextOrder + 1
         wrapper.LayoutOrder = tab._nextOrder
 
         local header = Instance.new("TextButton")
-        header.Size = UDim2.new(1, 0, 0, 34)
-        header.BackgroundColor3 = T.colors.panel
-        header.BackgroundTransparency = 0.35
+        header.Size = UDim2.new(1, 0, 0, 40)
+        header.BackgroundColor3 = T.colors.surface
         header.BorderSizePixel = 0
-        header.Font = T.font
+        header.AutoButtonColor = false
+        header.Font = T.fontMed
         header.TextSize = T.textSize
         header.TextColor3 = T.colors.text
         header.TextXAlignment = Enum.TextXAlignment.Left
-        header.Text = "  " .. (opts.Name or "Dropdown") .. ":  " .. tostring(current)
+        header.Text = "  " .. (opts.Name or "Dropdown") .. "   " .. tostring(current)
         header.Parent = wrapper
-        U.corner(header, UDim.new(0, 6))
+        U.corner(header, UDim.new(0, T.radius.control))
+        U.stroke(header, T.colors.border, 1)
+
+        hover(header, T.colors.surface, T.colors.surface_hi)
 
         local list = Instance.new("Frame")
         list.Size = UDim2.new(1, 0, 0, 0)
-        list.Position = UDim2.fromOffset(0, 36)
-        list.BackgroundColor3 = T.colors.panelAlt
+        list.Position = UDim2.fromOffset(0, 42)
+        list.BackgroundColor3 = T.colors.surface
         list.BorderSizePixel = 0
         list.ClipsDescendants = true
         list.Visible = false
         list.Parent = wrapper
-        U.corner(list, UDim.new(0, 6))
+        U.corner(list, UDim.new(0, T.radius.control))
+        U.stroke(list, T.colors.border, 1)
 
         local listLayout = Instance.new("UIListLayout")
         listLayout.Padding = UDim.new(0, 2)
         listLayout.Parent = list
         local lp = Instance.new("UIPadding", list)
-        lp.PaddingTop = UDim.new(0, 4); lp.PaddingBottom = UDim.new(0, 4)
+        lp.PaddingTop = UDim.new(0, 6); lp.PaddingBottom = UDim.new(0, 6)
+        lp.PaddingLeft = UDim.new(0, 6); lp.PaddingRight = UDim.new(0, 6)
 
         local open = false
         local function refresh()
@@ -320,29 +386,30 @@ return function(M)
             end
             for _, opt in ipairs(options) do
                 local ob = Instance.new("TextButton")
-                ob.Size = UDim2.new(1, -8, 0, 28)
-                ob.Position = UDim2.fromOffset(4, 0)
-                ob.BackgroundColor3 = T.colors.panel
-                ob.BackgroundTransparency = 0.4
+                ob.Size = UDim2.new(1, 0, 0, 28)
+                ob.BackgroundColor3 = T.colors.surface
                 ob.BorderSizePixel = 0
+                ob.AutoButtonColor = false
                 ob.Font = T.font
-                ob.TextSize = T.textSize
+                ob.TextSize = T.textSizeSm
                 ob.TextColor3 = T.colors.text
-                ob.Text = tostring(opt)
+                ob.TextXAlignment = Enum.TextXAlignment.Left
+                ob.Text = "  " .. tostring(opt)
                 ob.Parent = list
-                U.corner(ob, UDim.new(0, 4))
+                U.corner(ob, UDim.new(0, 5))
+                hover(ob, T.colors.surface, T.colors.surface_hi)
                 ob.MouseButton1Click:Connect(function()
                     current = opt
-                    header.Text = "  " .. (opts.Name or "Dropdown") .. ":  " .. tostring(current)
+                    header.Text = "  " .. (opts.Name or "Dropdown") .. "   " .. tostring(current)
                     open = false
                     list.Visible = false
-                    wrapper.Size = UDim2.new(1, 0, 0, 34)
+                    wrapper.Size = UDim2.new(1, 0, 0, 40)
                     if opts.Callback then pcallNotify(opts.Callback, "Dropdown", current) end
                 end)
             end
-            local total = (#options) * 30 + 8
+            local total = (#options) * 30 + 12
             list.Size = UDim2.new(1, 0, 0, open and total or 0)
-            wrapper.Size = UDim2.new(1, 0, 0, 34 + (open and total or 0))
+            wrapper.Size = UDim2.new(1, 0, 0, 40 + (open and total + 2 or 0))
         end
 
         header.MouseButton1Click:Connect(function()
@@ -355,7 +422,7 @@ return function(M)
         if opts.Flag then
             F.register(opts.Flag, current, function(v)
                 current = v
-                header.Text = "  " .. (opts.Name or "Dropdown") .. ":  " .. tostring(current)
+                header.Text = "  " .. (opts.Name or "Dropdown") .. "   " .. tostring(current)
                 if opts.Callback then pcallNotify(opts.Callback, "Dropdown", current) end
             end)
         end
@@ -363,7 +430,7 @@ return function(M)
         return {
             Set = function(_, v) current = v; refresh() end,
             Get = function() return current end,
-            Refresh = function(_, newOpts) options = newOpts; refresh() end,
+            Refresh = function(_, o) options = o; refresh() end,
             Destroy = function() wrapper:Destroy() end,
             Instance = wrapper,
         }
@@ -372,20 +439,24 @@ return function(M)
     -- Keybind -----------------------------------------------
     function C.Keybind(tab, opts)
         local current = opts.CurrentKeybind or "None"
-        local row = makeRow(tab)
-        makeLabel(row, opts.Name or "Keybind")
+        local row = card(tab, T.rowH)
+
+        label(row, opts.Name or "Keybind")
 
         local btn = Instance.new("TextButton")
-        btn.Size = UDim2.fromOffset(90, 24)
-        btn.Position = UDim2.new(1, -100, 0.5, -12)
-        btn.BackgroundColor3 = T.colors.panelAlt
+        btn.Size = UDim2.fromOffset(84, 26)
+        btn.Position = UDim2.new(1, -96, 0.5, -13)
+        btn.BackgroundColor3 = T.colors.surface_hi
         btn.BorderSizePixel = 0
-        btn.Font = T.font
+        btn.AutoButtonColor = false
+        btn.Font = T.fontMed
         btn.TextSize = T.textSizeSm
         btn.TextColor3 = T.colors.text
         btn.Text = current
         btn.Parent = row
-        U.corner(btn, UDim.new(0, 5))
+        U.corner(btn, UDim.new(0, 6))
+        U.stroke(btn, T.colors.border, 1)
+        hover(btn, T.colors.surface_hi, T.colors.surface_hi2)
 
         local capturing = false
         btn.MouseButton1Click:Connect(function()
@@ -413,8 +484,7 @@ return function(M)
 
         if opts.Flag then
             F.register(opts.Flag, current, function(v)
-                current = v
-                btn.Text = current
+                current = v; btn.Text = current
             end)
         end
 
@@ -428,33 +498,41 @@ return function(M)
 
     -- Section / Label / Paragraph ---------------------------
     function C.Section(tab, opts)
-        local row = Instance.new("Frame")
-        row.Size = UDim2.new(1, 0, 0, 28)
-        row.BackgroundTransparency = 1
-        row.Parent = tab.page
+        local wrapper = Instance.new("Frame")
+        wrapper.Size = UDim2.new(1, 0, 0, 32)
+        wrapper.BackgroundTransparency = 1
+        wrapper.Parent = tab.page
         tab._nextOrder = tab._nextOrder + 1
-        row.LayoutOrder = tab._nextOrder
+        wrapper.LayoutOrder = tab._nextOrder
 
         local l = Instance.new("TextLabel")
+        l.Size = UDim2.new(1, 0, 0, 16)
+        l.Position = UDim2.fromOffset(2, 6)
         l.BackgroundTransparency = 1
-        l.Size = UDim2.new(1, 0, 1, 0)
         l.Font = T.fontBold
-        l.TextSize = T.textSize
-        l.TextColor3 = T.colors.accent
+        l.TextSize = T.textSizeXs
+        l.TextColor3 = T.colors.text_faint
         l.TextXAlignment = Enum.TextXAlignment.Left
-        l.Text = opts.Name or "Section"
-        l.Parent = row
+        l.Text = string.upper(opts.Name or "Section")
+        l.Parent = wrapper
 
-        return { Destroy = function() row:Destroy() end, Instance = row }
+        local line = Instance.new("Frame")
+        line.Size = UDim2.new(1, 0, 0, 1)
+        line.Position = UDim2.new(0, 0, 1, -6)
+        line.BackgroundColor3 = T.colors.border
+        line.BorderSizePixel = 0
+        line.Parent = wrapper
+
+        return { Destroy = function() wrapper:Destroy() end, Instance = wrapper }
     end
 
     function C.Label(tab, opts)
         local l = Instance.new("TextLabel")
-        l.Size = UDim2.new(1, 0, 0, 22)
+        l.Size = UDim2.new(1, 0, 0, 20)
         l.BackgroundTransparency = 1
         l.Font = T.font
-        l.TextSize = T.textSize
-        l.TextColor3 = T.colors.textDim
+        l.TextSize = T.textSizeSm
+        l.TextColor3 = T.colors.text_dim
         l.TextXAlignment = Enum.TextXAlignment.Left
         l.Text = opts.Text or ""
         l.Parent = tab.page
@@ -466,20 +544,20 @@ return function(M)
 
     function C.Paragraph(tab, opts)
         local wrapper = Instance.new("Frame")
-        wrapper.Size = UDim2.new(1, 0, 0, 60)
-        wrapper.BackgroundColor3 = T.colors.panel
-        wrapper.BackgroundTransparency = 0.4
+        wrapper.Size = UDim2.new(1, 0, 0, 70)
+        wrapper.BackgroundColor3 = T.colors.surface
         wrapper.BorderSizePixel = 0
         wrapper.Parent = tab.page
         tab._nextOrder = tab._nextOrder + 1
         wrapper.LayoutOrder = tab._nextOrder
-        U.corner(wrapper, UDim.new(0, 6))
+        U.corner(wrapper, UDim.new(0, T.radius.control))
+        U.stroke(wrapper, T.colors.border, 1)
 
         local t = Instance.new("TextLabel")
         t.BackgroundTransparency = 1
-        t.Size = UDim2.new(1, -20, 0, 22)
-        t.Position = UDim2.fromOffset(10, 6)
-        t.Font = T.fontBold
+        t.Size = UDim2.new(1, -28, 0, 18)
+        t.Position = UDim2.fromOffset(14, 10)
+        t.Font = T.fontMed
         t.TextSize = T.textSize
         t.TextColor3 = T.colors.text
         t.TextXAlignment = Enum.TextXAlignment.Left
@@ -488,12 +566,13 @@ return function(M)
 
         local c = Instance.new("TextLabel")
         c.BackgroundTransparency = 1
-        c.Size = UDim2.new(1, -20, 0, 30)
-        c.Position = UDim2.fromOffset(10, 28)
+        c.Size = UDim2.new(1, -28, 0, 34)
+        c.Position = UDim2.fromOffset(14, 32)
         c.Font = T.font
         c.TextSize = T.textSizeSm
-        c.TextColor3 = T.colors.textDim
+        c.TextColor3 = T.colors.text_dim
         c.TextXAlignment = Enum.TextXAlignment.Left
+        c.TextYAlignment = Enum.TextYAlignment.Top
         c.TextWrapped = true
         c.Text = opts.Content or ""
         c.Parent = wrapper
