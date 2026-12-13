@@ -1,0 +1,13 @@
+{
+  "version": "0.1.0",
+  "categories": ["Combat", "Movement", "Visuals", "Utility"],
+  "scripts": [
+    {
+      "id": "example-esp",
+      "name": "Example ESP",
+      "category": "Visuals",
+      "description": "Placeholder — replace URL with your raw script.",
+      "url": "https://raw.githubusercontent.com/YOURNAME/quantumhub/main/scripts/example.lua"
+    }
+  ]
+}
