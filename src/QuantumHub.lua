@@ -40,9 +40,13 @@ return function(BASE)
         M[name] = export
     end
 
-    local api = M.window:Export(M)   -- window owns the public API
-    api.version     = VERSION
-    api.apiVersion  = API_VERSION
-    api.modules     = M              -- exposed for advanced consumers
-    return api
+     if type(M.window) ~= "table" or type(M.window.Export) ~= "function" then
+         error("[QuantumHub] window module did not export Export()")
+     end
+     
+     local api = M.window.Export(M)
+     api.version     = VERSION
+     api.apiVersion  = API_VERSION
+     api.modules     = M
+     return api
 end
