@@ -1,7 +1,5 @@
---[[ VoidHub :: util ]]
 local U = {}
 
--- Cross-executor http. game:HttpGet is the most universal; fall back through the usual suspects.
 function U.http(url)
     if game and game.HttpGet then
         local ok, res = pcall(game.HttpGet, game, url)
@@ -22,33 +20,30 @@ function U.http(url)
     return nil
 end
 
--- Executor-safe global namespace. getgenv is the norm; _G fallback.
 function U.genv()
     local g = (getgenv and getgenv()) or _G
-    if not g.VoidHub then
-        g.VoidHub = { config = {}, state = {}, version = "0.1.0" }
+    if not g.QuantumHub then
+        g.QuantumHub = { config = {}, state = {}, version = "0.1.0" }
     end
-    return g.VoidHub
+    return g.QuantumHub
 end
 
--- File persistence, optional — no-op if executor lacks it.
 function U.save(key, data)
-    if not writefile or not (isfolder and isfolder("VoidHub")) then
-        if makefolder then pcall(makefolder, "VoidHub") end
+    if not writefile or not (isfolder and isfolder("QuantumHub")) then
+        if makefolder then pcall(makefolder, "QuantumHub") end
     end
     if not writefile then return false end
-    local ok = pcall(writefile, "VoidHub/" .. key .. ".json", tostring(data))
+    local ok = pcall(writefile, "QuantumHub/" .. key .. ".json", tostring(data))
     return ok
 end
 
 function U.load(key)
     if not (readfile and isfile) then return nil end
-    if not isfile("VoidHub/" .. key .. ".json") then return nil end
-    local ok, data = pcall(readfile, "VoidHub/" .. key .. ".json")
+    if not isfile("QuantumHub/" .. key .. ".json") then return nil end
+    local ok, data = pcall(readfile, "QuantumHub/" .. key .. ".json")
     return ok and data or nil
 end
 
--- Cooldowns so buttons can't be spammed into the executor's grave.
 local last = {}
 function U.throttle(name, seconds)
     local now = os.clock()
@@ -59,7 +54,7 @@ end
 
 function U.notify(title, text)
     -- Placeholder: executors each have their own notifier. We fall back to warn.
-    warn(("[VoidHub] %s :: %s"):format(tostring(title), tostring(text)))
+    warn(("[QuantumHub] %s :: %s"):format(tostring(title), tostring(text)))
 end
 
 return U
