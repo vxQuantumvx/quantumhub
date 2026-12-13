@@ -13,7 +13,6 @@ return function(BASE)
         "src/core/flags.lua",
         "src/extra/notifier.lua",
         "src/ui/components.lua",
-        "src/ui/tab.lua",
         "src/ui/window.lua",
     }
 
